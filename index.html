@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Druthserah Virus Total</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+      /* Your custom styles */
+      body { font-family: Arial, sans-serif; padding: 20px; }
+      .section { margin-bottom: 24px; }
+      label { display: block; margin-bottom: 6px; font-weight: bold; }
+      input[type="text"], input[type="file"] { width: 100%; padding: 8px; margin-bottom: 8px; }
+      button { padding: 8px 12px; margin-right: 8px; }
+      pre { background: #f6f6f6; padding: 10px; border: 1px solid #ddd; white-space: pre-wrap; min-height: 120px; }
+      .loading { display: inline-block; margin-left: 8px; color: #555; }
+    </style>
+</head>
+<body>
+
+    <div class="container my-5">
+        <div class="text-center mb-5">
+            <h1>Druthserah Virus Total</h1>
+            <p class="lead">Analyze suspicious files & URLs</p>
+            <p class="text-muted">Fast, simple, and user-friendly scanning interface</p>
+        </div>
+
+        <div class="card shadow-lg">
+            <div class="card-body">
+                <ul class="nav nav-tabs" id="myTab" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="file-tab" data-bs-toggle="tab" data-bs-target="#file" type="button" role="tab" aria-controls="file" aria-selected="true">File Upload</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="url-tab" data-bs-toggle="tab" data-bs-target="#url" type="button" role="tab" aria-controls="url" aria-selected="false">URL Lookup</button>
+                    </li>
+                </ul>
+                <div class="tab-content p-4" id="myTabContent">
+                    <div class="tab-pane fade show active" id="file" role="tabpanel" aria-labelledby="file-tab">
+                        <div class="mb-3">
+                            <label for="file-input" class="form-label">Choose a file to scan</label>
+                            <input type="file" class="form-control" id="file-input">
+                        </div>
+                        <button id="scan-file" class="btn btn-primary">Upload & Scan</button>
+                        <span id="file-loading" class="loading" style="display:none;">Loading…</span>
+                        <pre id="file-output" class="mt-4"></pre>
+                    </div>
+                    <div class="tab-pane fade" id="url" role="tabpanel" aria-labelledby="url-tab">
+                        <div class="mb-3">
+                            <label for="url-input" class="form-label">Enter URL to scan</label>
+                            <input type="text" class="form-control" id="url-input" placeholder="e.g., https://malicious-site.com">
+                        </div>
+                        <button id="scan-url" class="btn btn-primary">Scan URL</button>
+                        <button id="clear-url-output" class="btn btn-secondary">Clear</button>
+                        <span id="url-loading" class="loading" style="display:none;">Loading…</span>
+                        <pre id="url-output" class="mt-4"></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="text-center text-muted mt-5">
+        <p>Druthserah © 2025</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      // Function to handle the output formatting
+      function formatOutput(data) {
+          if (!data || !data.data || !data.data.attributes) {
+              return `Error: Invalid data received from the server.
+Please try again.
+${JSON.stringify(data)}`;
+          }
+          
+          const stats = data.data.attributes.last_analysis_stats;
+          const status = data.data.attributes.status;
+          
+          if (status === 'completed' || stats) {
+              const malicious = stats.malicious || 0;
+              const suspicious = stats.suspicious || 0;
+              const total = stats.malicious + stats.harmless + stats.undetected + stats.suspicious + stats.timeout;
+              
+              let formattedOutput = '--- Scan Results ---\n';
+              formattedOutput += `Status: ${status}\n`;
+              formattedOutput += `Detection Ratio: ${malicious + suspicious} / ${total}\n`;
+              formattedOutput += `\nEngine Stats:\n`;
+              formattedOutput += `- Malicious: ${stats.malicious}\n`;
+              formattedOutput += `- Suspicious: ${stats.suspicious}\n`;
+              formattedOutput += `- Harmless: ${stats.harmless}\n`;
+              formattedOutput += `- Undetected: ${stats.undetected}\n`;
+              formattedOutput += `- Timeout: ${stats.timeout}\n`;
+
+              const maliciousEngines = [];
+              if (data.data.attributes.last_analysis_results) {
+                  for (const engine in data.data.attributes.last_analysis_results) {
+                      const result = data.data.attributes.last_analysis_results[engine];
+                      if (result.category === 'malicious' || result.category === 'suspicious') {
+                          maliciousEngines.push(`- ${engine}: ${result.result}`);
+                      }
+                  }
+              }
+
+              if (maliciousEngines.length > 0) {
+                  formattedOutput += `\nMalicious/Suspicious Engines:\n${maliciousEngines.join('\n')}\n`;
+              } else {
+                  formattedOutput += `\nNo malicious or suspicious engines detected.\n`;
+              }
+              return formattedOutput;
+          } else if (status === 'timed_out') {
+              const analysisId = data.meta.analysis_id;
+              const vtUrl = `https://www.virustotal.com/gui/analysis/${analysisId}`;
+              return `Analysis timed out after multiple attempts.
+Please check the report directly:
+${vtUrl}`;
+          } else {
+              return 'Analysis in progress. Please wait a moment and try again.';
+          }
+      }
+
+      // Scan URL with loading state
+      document.getElementById('scan-url').addEventListener('click', async () => {
+        const url = document.getElementById('url-input').value.trim();
+        
+        const urlRegex = /^(https?:\/\/[^\s$.?#].[^\s]*)$/i;
+        if (!url || !urlRegex.test(url)) {
+          alert('Please enter a valid URL (e.g., https://example.com).');
+          return;
+        }
+
+        const btn = document.getElementById('scan-url');
+        const loading = document.getElementById('url-loading');
+        const pre = document.getElementById('url-output');
+
+        const originalText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Scanning…';
+        loading.style.display = 'inline';
+        pre.textContent = '';
+
+        try {
+          const resp = await fetch('/scan_url', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({ url: url }).toString()
+          });
+          const data = await resp.json();
+          pre.textContent = formatOutput(data);
+        } catch (e) {
+          pre.textContent = 'Error: ' + e.message;
+        } finally {
+          btn.disabled = false;
+          btn.textContent = originalText;
+          loading.style.display = 'none';
+        }
+      });
+
+      // Clear URL output
+      document.getElementById('clear-url-output').addEventListener('click', () => {
+        document.getElementById('url-output').textContent = '';
+        document.getElementById('url-input').value = '';
+      });
+
+      // Scan File with loading state
+      document.getElementById('scan-file').addEventListener('click', async () => {
+        const fileInput = document.getElementById('file-input');
+        if (!fileInput.files.length) {
+          alert('Please choose a file to scan.');
+          return;
+        }
+        const file = fileInput.files[0];
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const btn = document.getElementById('scan-file');
+        const loading = document.getElementById('file-loading');
+        const pre = document.getElementById('file-output');
+
+        const originalText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Scanning…';
+        loading.style.display = 'inline';
+        pre.textContent = '';
+
+        try {
+          const resp = await fetch('/scan_file', {
+            method: 'POST',
+            body: formData
+          });
+          const data = await resp.json();
+          pre.textContent = formatOutput(data);
+        } catch (e) {
+          pre.textContent = 'Error: ' + e.message;
+        } finally {
+          btn.disabled = false;
+          btn.textContent = originalText;
+          loading.style.display = 'none';
+        }
+      });
+    </script>
+</body>
+</html>
