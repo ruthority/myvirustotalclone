@@ -8,7 +8,7 @@ from cgi import FieldStorage
 from io import BytesIO
 
 # Store your API key in a variable. It's recommended to use an environment variable.
-API_KEY = os.environ.get("VT_API_KEY", "ed3b051406ab2001bdf787e4f4aed79ca290616120d9325cd248e955d0311e43")
+API_KEY = os.environ.get("VT_API_KEY", "")
 
 def get_report_from_analysis_id(analysis_id, max_attempts=10, delay=15):
     """Polls the VirusTotal API for a completed analysis report and gets the final file report."""
